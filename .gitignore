@@ -30,8 +30,12 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env & private backend/admin folders (kept local only)
 .env*
+.convex/
+convex/
+src/app/admin/
+src/components/admin/
 
 # vercel
 .vercel
