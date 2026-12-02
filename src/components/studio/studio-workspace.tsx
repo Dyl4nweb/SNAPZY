@@ -57,6 +57,7 @@ import { LiveCanvasPreview } from "./live-canvas-preview";
 import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
 import { useToast } from "@/components/shared/toast-provider";
+import { FeedbackModalTrigger } from "@/components/shared/feedback-dialog";
 
 type LeftToolTab = "layouts" | "filters" | "style" | "stickers" | "text";
 type MobilePane = "booth" | "customize" | "export";
@@ -125,7 +126,7 @@ export function StudioWorkspace({ focusedSession = false }: { focusedSession?: b
     : false;
   const includeWatermark = isAuthenticated
     ? !currentUser?.entitlements?.limits.allowWatermarkFree
-    : false;
+    : true;
 
   const currentModeMeta =
     CAPTURE_MODES.find((m) => m.id === captureMode) ?? CAPTURE_MODES[2];
@@ -551,15 +552,15 @@ export function StudioWorkspace({ focusedSession = false }: { focusedSession?: b
       const canvas = await renderCompositionToCanvas({
         photos,
         design,
-        scale: allowHighRes ? 2 : 1,
+        scale: allowHighRes ? 1.5 : 1,
         includeWatermark,
       });
-      const blob = await canvasToBlob(canvas, "png");
+      const blob = await canvasToBlob(canvas, "jpg", 0.85);
       const uploadUrl = await generateUploadUrl();
 
       const uploadResp = await fetch(uploadUrl, {
         method: "POST",
-        headers: { "Content-Type": "image/png" },
+        headers: { "Content-Type": "image/jpeg" },
         body: blob,
       });
       if (!uploadResp.ok) {
@@ -580,7 +581,7 @@ export function StudioWorkspace({ focusedSession = false }: { focusedSession?: b
           : undefined,
         sessionId: activeSessionId ?? undefined,
         layoutId: design.layoutId,
-        format: "png",
+        format: "jpg",
       });
 
       toast({
@@ -601,7 +602,7 @@ export function StudioWorkspace({ focusedSession = false }: { focusedSession?: b
   };
 
   return (
-    <div className="mx-auto max-w-[1440px] px-3 py-5 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[1440px] px-3 pb-24 pt-4 sm:px-6 lg:px-8 lg:py-5">
       {/* Studio Top Bar */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#E5E0D8] bg-[#FFFFFF] px-4 py-3 shadow-xs sm:px-6">
         <div className="flex items-center gap-3">
@@ -675,32 +676,62 @@ export function StudioWorkspace({ focusedSession = false }: { focusedSession?: b
               </Button>
             </Link>
           )}
+          <FeedbackModalTrigger label="Feedback" variant="outline" />
         </div>
       </div>
 
-      {/* Mobile Pane Switcher */}
-      <div className="mb-4 grid grid-cols-3 gap-2 lg:hidden">
-        {(
-          [
-            { id: "booth", label: "Booth" },
-            { id: "customize", label: "Customize" },
-            { id: "export", label: "Export & Save" },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setMobilePane(tab.id)}
-            className={`cursor-pointer rounded-2xl py-2.5 text-xs font-bold transition ${
-              mobilePane === tab.id
-                ? "bg-[#171717] text-[#FAF8F5]"
-                : "border border-[#E5E0D8] bg-[#FFFFFF] text-[#85817D]"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+      {/* Mobile Sticky Bottom Pane Switcher */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E5E0D8] bg-[#FAF8F5]/95 px-3 py-2 backdrop-blur-md lg:hidden">
+        <div className="mx-auto grid max-w-md grid-cols-3 gap-2">
+          {(
+            [
+              { id: "booth", label: "Booth" },
+              { id: "customize", label: "Customize" },
+              { id: "export", label: "Export & Save" },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                setMobilePane(tab.id);
+                if (tab.id !== "booth" && photos.length > 0) {
+                  camera.stopCamera();
+                  setStageView("preview");
+                }
+              }}
+              className={`min-h-[42px] cursor-pointer rounded-2xl text-xs font-bold transition ${
+                mobilePane === tab.id
+                  ? "bg-[#171717] text-[#FAF8F5] shadow-xs"
+                  : "border border-[#E5E0D8] bg-[#FFFFFF] text-[#85817D]"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
+
+      {/* Mobile Live Strip Preview while Customizing or Exporting */}
+      {mobilePane !== "booth" && (
+        <div className="mb-4 lg:hidden">
+          <LiveCanvasPreview
+            photos={photos}
+            design={design}
+            includeWatermark={includeWatermark}
+            selectedStickerId={selectedStickerId}
+            onSelectSticker={setSelectedStickerId}
+            onMoveSticker={(id, x, y) =>
+              setDesign((prev) => ({
+                ...prev,
+                stickers: prev.stickers.map((s) =>
+                  s.id === id ? { ...s, x, y } : s,
+                ),
+              }))
+            }
+          />
+        </div>
+      )}
 
       {/* Main 3-Column Studio Workspace */}
       <div className="grid gap-5 lg:grid-cols-12">
@@ -1557,6 +1588,25 @@ export function StudioWorkspace({ focusedSession = false }: { focusedSession?: b
               <BookmarkCheck className="h-4 w-4 text-[#E9AFC0]" />
               Save to My Creations
             </Button>
+
+            {includeWatermark && (
+              <div className="rounded-2xl border border-[#E9AFC0] bg-[#FDF2F5] p-3 text-[11px] leading-relaxed text-[#222222]">
+                <p className="font-bold text-[#6D2E42]">
+                  Free Mode Watermark Active
+                </p>
+                <p className="mt-0.5 text-[#85817D]">
+                  Exports include a SNAPZY watermark. Upgrade to Pro (₱299/mo) or
+                  start your 7-day free trial to remove it.
+                </p>
+                <Link
+                  href={isAuthenticated ? "/billing" : "/sign-up"}
+                  className="mt-2 inline-flex items-center gap-1 font-bold text-[#222222] underline underline-offset-4"
+                >
+                  <Crown className="h-3 w-3 text-[#D65A7E]" />
+                  {isAuthenticated ? "Remove Watermark (₱299 Pro)" : "Start 7-Day Free Trial"}
+                </Link>
+              </div>
+            )}
 
             <div className="rounded-2xl bg-[#F1EEEA] p-3 text-[11px] leading-relaxed text-[#85817D]">
               <p className="inline-flex items-center gap-1.5 font-semibold text-[#222222]">

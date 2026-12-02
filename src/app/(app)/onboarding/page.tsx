@@ -10,6 +10,7 @@ import { SnapzyLogo } from "@/components/shared/snapzy-logo";
 import { Badge, Card, Skeleton } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/shared/toast-provider";
+import { compressImageFile } from "@/lib/compress-image";
 
 const STYLE_CHOICES = [
   { id: "Classic", label: "Classic Strip", desc: "Clean cream & soft blush" },
@@ -47,23 +48,23 @@ function OnboardingInner() {
       toast({ title: "Please choose an image file", tone: "error" });
       return;
     }
-    if (file.size > 3 * 1024 * 1024) {
-      toast({ title: "Image must be under 3 MB", tone: "error" });
-      return;
-    }
 
     setUploadingAvatar(true);
     try {
+      const compressed = await compressImageFile(file, {
+        maxDimension: 512,
+        quality: 0.82,
+      });
       const uploadUrl = await generateAvatarUploadUrl();
       const resp = await fetch(uploadUrl, {
         method: "POST",
-        headers: { "Content-Type": file.type },
-        body: file,
+        headers: { "Content-Type": "image/jpeg" },
+        body: compressed,
       });
       if (!resp.ok) throw new Error("Upload failed");
       const { storageId } = (await resp.json()) as { storageId: Id<"_storage"> };
       setAvatarStorageId(storageId);
-      setAvatarPreviewUrl(URL.createObjectURL(file));
+      setAvatarPreviewUrl(URL.createObjectURL(compressed));
       toast({ title: "Profile picture uploaded", tone: "success" });
     } catch {
       toast({ title: "Could not upload image", tone: "error" });

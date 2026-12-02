@@ -301,15 +301,32 @@ export async function renderCompositionToCanvas(options: {
     ctx.restore();
   }
 
-  // Subtle watermark on Free plan when enabled
+  // Branded watermark on Free plan / Guest previews (removed on 7-day Trial & Pro)
   if (includeWatermark) {
     ctx.save();
-    ctx.fillStyle = design.frameStyle === "film" ? "#FAF8F5" : "#85817D";
-    ctx.globalAlpha = 0.65;
-    ctx.font = "600 10px monospace";
-    ctx.textAlign = "right";
-    ctx.textBaseline = "bottom";
-    ctx.fillText("SNAPZY", baseWidth - 12, baseHeight - 8);
+    const label = "SNAPZY • FREE";
+    ctx.font = "700 11px monospace";
+    const textWidth = ctx.measureText(label).width;
+    const pillW = textWidth + 18;
+    const pillH = 22;
+    const pillX = baseWidth - pillW - 10;
+    const pillY = baseHeight - pillH - 8;
+
+    ctx.fillStyle = "rgba(23, 23, 23, 0.78)";
+    drawRoundedRectPath(ctx, pillX, pillY, pillW, pillH, 11);
+    ctx.fill();
+
+    ctx.fillStyle = "#FAF8F5";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+
+    // Subtle secondary diagonal stamp over bottom frame edge
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = design.frameStyle === "film" ? "#FAF8F5" : "#222222";
+    ctx.font = "800 18px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("SNAPZY", 14, baseHeight - 18);
     ctx.restore();
   }
 
@@ -326,9 +343,11 @@ export async function renderCompositionToCanvas(options: {
 export async function canvasToBlob(
   canvas: HTMLCanvasElement,
   format: "png" | "jpg",
+  qualityOverride?: number,
 ): Promise<Blob> {
   const mime = format === "jpg" ? "image/jpeg" : "image/png";
-  const quality = format === "jpg" ? 0.94 : undefined;
+  const quality =
+    format === "jpg" ? (qualityOverride ?? 0.85) : undefined;
   return await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (blob) => {

@@ -140,7 +140,7 @@ export function CameraBoothStage({
       </div>
 
       {/* Main Viewfinder */}
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[2rem] border border-[#E5E0D8] bg-[#171717] shadow-lg">
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[2rem] border border-[#E5E0D8] bg-[#171717] shadow-lg sm:aspect-[4/3]">
         {/* Live video element */}
         <video
           ref={attachVideoElement}
@@ -299,7 +299,7 @@ export function CameraBoothStage({
               size="lg"
               variant="primary"
               onClick={onTriggerCapture}
-              className="min-w-[220px] shadow-md"
+              className="min-h-[48px] w-full shadow-md sm:w-auto sm:min-w-[220px]"
             >
               <Camera className="h-5 w-5 text-[#E9AFC0]" />
               {retakeTargetIndex !== null

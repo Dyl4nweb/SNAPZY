@@ -29,21 +29,24 @@ export function LiveCanvasPreview({
 
   useEffect(() => {
     let cancelled = false;
-    renderCompositionToCanvas({
-      photos,
-      design,
-      scale: 1,
-      includeWatermark,
-    })
-      .then((canvas) => {
-        if (!cancelled) {
-          setPreviewUrl(canvas.toDataURL("image/png"));
-        }
+    const timer = setTimeout(() => {
+      renderCompositionToCanvas({
+        photos,
+        design,
+        scale: 1,
+        includeWatermark,
       })
-      .catch(() => {});
+        .then((canvas) => {
+          if (!cancelled) {
+            setPreviewUrl(canvas.toDataURL("image/jpeg", 0.84));
+          }
+        })
+        .catch(() => {});
+    }, 60);
 
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
   }, [photos, design, includeWatermark]);
 

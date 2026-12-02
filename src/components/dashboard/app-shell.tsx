@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquareHeart,
   Settings,
   Shield,
   Sparkles,
@@ -30,6 +31,7 @@ const USER_NAV = [
   { href: "/templates", label: "Templates", icon: Frame },
   { href: "/billing", label: "Billing & Plan", icon: CreditCard },
   { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/feedback", label: "Send Feedback", icon: MessageSquareHeart },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -211,8 +213,42 @@ export function AppShell({ children }: { children: ReactNode }) {
         </aside>
 
         {/* Main Content */}
-        <main className="lg:col-span-9">{children}</main>
+        <main className="pb-20 lg:col-span-9 lg:pb-0">{children}</main>
       </div>
+
+      {/* Mobile Bottom Navigation */}
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E5E0D8] bg-[#FAF8F5]/95 px-2 py-1.5 backdrop-blur-md lg:hidden"
+      >
+        <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
+          {[
+            { href: "/dashboard", label: "Home", icon: LayoutDashboard },
+            { href: "/studio", label: "Studio", icon: Camera },
+            { href: "/creations", label: "Gallery", icon: Images },
+            { href: "/billing", label: "Billing", icon: CreditCard },
+          ].map((item) => {
+            const Icon = item.icon;
+            const active =
+              pathname === item.href ||
+              (item.href !== "/dashboard" && pathname.startsWith(item.href));
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-semibold transition ${
+                  active
+                    ? "bg-[#171717] text-[#FAF8F5]"
+                    : "text-[#85817D] hover:text-[#222222]"
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

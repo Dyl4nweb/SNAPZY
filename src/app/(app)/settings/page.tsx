@@ -12,6 +12,7 @@ import { AppShell } from "@/components/dashboard/app-shell";
 import { Card, Skeleton } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/shared/toast-provider";
+import { compressImageFile } from "@/lib/compress-image";
 
 const passwordSchema = z.object({
   currentPassword: z.string().min(8, "Enter your current password."),
@@ -40,21 +41,25 @@ export default function SettingsPage() {
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/") || file.size > 3 * 1024 * 1024) {
+    if (!file.type.startsWith("image/")) {
       toast({
         title: "Invalid avatar",
-        description: "Please pick an image file up to 3 MB.",
+        description: "Please pick a valid image file.",
         tone: "error",
       });
       return;
     }
 
     try {
+      const compressed = await compressImageFile(file, {
+        maxDimension: 512,
+        quality: 0.82,
+      });
       const uploadUrl = await generateAvatarUploadUrl();
       const resp = await fetch(uploadUrl, {
         method: "POST",
-        headers: { "Content-Type": file.type },
-        body: file,
+        headers: { "Content-Type": "image/jpeg" },
+        body: compressed,
       });
       if (!resp.ok) throw new Error("Upload failed");
       const { storageId } = (await resp.json()) as { storageId: Id<"_storage"> };

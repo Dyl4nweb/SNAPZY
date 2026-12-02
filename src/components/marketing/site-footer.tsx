@@ -65,6 +65,11 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/feedback" className="hover:text-white">
+                  Send Feedback
+                </Link>
+              </li>
+              <li>
                 <Link href="/sign-up" className="hover:text-white">
                   Start Free Trial
                 </Link>

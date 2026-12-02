@@ -22,6 +22,7 @@ import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
 import { TemplateStripArtwork } from "@/components/shared/photo-strip-preview";
+import { formatPlanPrice } from "@/lib/format-currency";
 
 const HOW_IT_WORKS = [
   {
@@ -426,7 +427,7 @@ export default function LandingPage() {
                       ) : plan.isPriceConfigured ? (
                         <>
                           <span className="text-3xl font-extrabold">
-                            ${(plan.price / 100).toFixed(2)}
+                            {formatPlanPrice(plan.price, plan.currency)}
                           </span>
                           <span className="text-sm text-[#A7A29D]">
                             / {plan.billingInterval}

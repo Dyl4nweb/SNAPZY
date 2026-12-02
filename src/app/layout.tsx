@@ -1,5 +1,5 @@
 import React, { Suspense, type ReactNode } from "react";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import {
   Instrument_Serif,
   JetBrains_Mono,
@@ -33,6 +33,12 @@ export const metadata: Metadata = {
   },
   description:
     "Snap it. Style it. Save it. Create unforgettable photo strips and collages right from your browser camera.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 function AppProvidersFallback() {

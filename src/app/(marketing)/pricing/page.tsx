@@ -7,9 +7,12 @@ import { Check, ShieldCheck, Sparkles } from "lucide-react";
 import { api } from "@convex/_generated/api";
 import { Badge, Card, Skeleton } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { formatPlanPrice } from "@/lib/format-currency";
 
 export default function PricingPage() {
   const plans = useQuery(api.plans.listActivePlans);
+  const settings = useQuery(api.settings.getPublicSiteSettings);
+  const gcashNumber = settings?.gcashNumber ?? "09617415050";
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
@@ -67,21 +70,27 @@ export default function PricingPage() {
                     {plan.slug === "free" ? (
                       <span className="text-4xl font-extrabold">Free forever</span>
                     ) : plan.isPriceConfigured ? (
-                      <>
-                        <span className="text-4xl font-extrabold">
-                          ${(plan.price / 100).toFixed(2)}
-                        </span>
-                        <span className="text-sm text-[#A7A29D]">
-                          / {plan.billingInterval}
-                        </span>
-                      </>
+                      <div>
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-4xl font-extrabold">
+                            {formatPlanPrice(plan.price, plan.currency)}
+                          </span>
+                          <span className="text-sm text-[#A7A29D]">
+                            / {plan.billingInterval}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-[#A7A29D]">
+                          7-day free trial included • Avail via GCash ({gcashNumber})
+                        </p>
+                      </div>
                     ) : (
                       <div>
                         <span className="text-2xl font-extrabold text-[#E9AFC0]">
                           Included Free for {plan.trialDays ?? 7} Days
                         </span>
                         <p className="mt-1 text-xs text-[#A7A29D]">
-                          Paid subscription pricing is configurable in Admin Plan Settings.
+                          Avail anytime via GCash ({gcashNumber}) inside your
+                          Billing page.
                         </p>
                       </div>
                     )}
