@@ -1,11 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Camera,
   CameraOff,
   FlipHorizontal2,
+  ImagePlus,
   Loader2,
   RefreshCw,
   ShieldCheck,
@@ -36,6 +37,7 @@ export function CameraBoothStage({
   retakeTargetIndex,
   onTriggerCapture,
   onCancelSequence,
+  onUploadPhotos,
 }: {
   attachVideoElement: (el: HTMLVideoElement | null) => void;
   status: CameraStatus;
@@ -57,7 +59,12 @@ export function CameraBoothStage({
   retakeTargetIndex: number | null;
   onTriggerCapture: () => void;
   onCancelSequence: () => void;
+  onUploadPhotos?: (files: FileList) => void;
 }) {
+  const galleryInputRef = useRef<HTMLInputElement | null>(null);
+  const triggerGalleryUpload = () => {
+    galleryInputRef.current?.click();
+  };
   return (
     <div className="flex flex-col gap-4">
       {/* Camera Header Controls */}
@@ -169,15 +176,22 @@ export function CameraBoothStage({
               SNAPZY never turns on your camera automatically. All photos stay in
               your browser unless you choose to save them.
             </p>
-            <Button
-              size="lg"
-              variant="accent"
-              onClick={onStartCamera}
-              className="mt-6"
-            >
-              <Camera className="h-4 w-4" />
-              Allow & Open Camera
-            </Button>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <Button size="lg" variant="accent" onClick={onStartCamera}>
+                <Camera className="h-4 w-4" />
+                Allow & Open Camera
+              </Button>
+              {onUploadPhotos && (
+                <Button
+                  size="lg"
+                  variant="secondary"
+                  onClick={triggerGalleryUpload}
+                >
+                  <ImagePlus className="h-4 w-4" />
+                  Upload Photos
+                </Button>
+              )}
+            </div>
             <p className="mt-4 inline-flex items-center gap-1.5 text-xs text-[#A7A29D]">
               <ShieldCheck className="h-3.5 w-3.5 text-[#B8A8DD]" />
               Supports laptop webcams & mobile front/rear cameras
@@ -220,15 +234,22 @@ export function CameraBoothStage({
                 </p>
               </div>
             )}
-            <Button
-              variant="accent"
-              size="md"
-              onClick={onStartCamera}
-              className="mt-5"
-            >
-              <RefreshCw className="h-4 w-4" />
-              Restart Camera
-            </Button>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+              <Button variant="accent" size="md" onClick={onStartCamera}>
+                <RefreshCw className="h-4 w-4" />
+                Restart Camera
+              </Button>
+              {onUploadPhotos && (
+                <Button
+                  variant="secondary"
+                  size="md"
+                  onClick={triggerGalleryUpload}
+                >
+                  <ImagePlus className="h-4 w-4" />
+                  Upload from Gallery
+                </Button>
+              )}
+            </div>
           </div>
         )}
 
@@ -295,21 +316,50 @@ export function CameraBoothStage({
               Cancel Session
             </Button>
           ) : (
-            <Button
-              size="lg"
-              variant="primary"
-              onClick={onTriggerCapture}
-              className="min-h-[48px] w-full shadow-md sm:w-auto sm:min-w-[220px]"
-            >
-              <Camera className="h-5 w-5 text-[#E9AFC0]" />
-              {retakeTargetIndex !== null
-                ? `Capture Retake #${retakeTargetIndex + 1}`
-                : targetShotCount === 1
-                  ? "Snap Photo"
-                  : `Start ${targetShotCount}-Pose Booth`}
-            </Button>
+            <>
+              <Button
+                size="lg"
+                variant="primary"
+                onClick={onTriggerCapture}
+                className="min-h-[48px] w-full shadow-md sm:w-auto sm:min-w-[220px]"
+              >
+                <Camera className="h-5 w-5 text-[#E9AFC0]" />
+                {retakeTargetIndex !== null
+                  ? `Capture Retake #${retakeTargetIndex + 1}`
+                  : targetShotCount === 1
+                    ? "Snap Photo"
+                    : `Start ${targetShotCount}-Pose Booth`}
+              </Button>
+              {onUploadPhotos && (
+                <Button
+                  size="lg"
+                  variant="secondary"
+                  onClick={triggerGalleryUpload}
+                  className="min-h-[48px] w-full sm:w-auto"
+                >
+                  <ImagePlus className="h-4 w-4" />
+                  Upload Instead
+                </Button>
+              )}
+            </>
           )}
         </div>
+      )}
+
+      {onUploadPhotos && (
+        <input
+          ref={galleryInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          multiple={retakeTargetIndex === null && targetShotCount > 1}
+          onChange={(e) => {
+            if (e.target.files && e.target.files.length > 0) {
+              onUploadPhotos(e.target.files);
+              e.target.value = "";
+            }
+          }}
+          className="hidden"
+        />
       )}
     </div>
   );

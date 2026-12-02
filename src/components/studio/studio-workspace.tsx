@@ -384,6 +384,113 @@ export function StudioWorkspace({ focusedSession = false }: { focusedSession?: b
     setPhotos((prev) => prev.filter((_, idx) => idx !== index));
   };
 
+  const handleUploadGalleryPhotos = useCallback(
+    async (fileList: FileList) => {
+      const files = Array.from(fileList).filter((f) =>
+        ["image/png", "image/jpeg", "image/jpg", "image/webp"].includes(
+          f.type.toLowerCase(),
+        ),
+      );
+      if (files.length === 0) {
+        toast({
+          title: "Unsupported image format",
+          description: "Please pick PNG, JPG, or WebP photos from your device.",
+          tone: "error",
+        });
+        return;
+      }
+
+      const maxNeeded =
+        retakeTargetIndex !== null ? 1 : currentLayoutMeta.slots;
+      const selected = files.slice(0, maxNeeded);
+
+      const loadAsCaptured = (file: File, index: number) =>
+        new Promise<CapturedPhoto>((resolve, reject) => {
+          const objectUrl = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const maxDim = 1200;
+              const ratio = Math.min(
+                1,
+                maxDim / Math.max(img.width || 1, img.height || 1),
+              );
+              const w = Math.max(1, Math.round(img.width * ratio));
+              const h = Math.max(1, Math.round(img.height * ratio));
+              const canvas = document.createElement("canvas");
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext("2d");
+              if (!ctx) {
+                reject(new Error("Canvas unavailable"));
+                return;
+              }
+              ctx.drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
+              resolve({
+                id: `upload-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 6)}`,
+                dataUrl,
+                width: w,
+                height: h,
+                capturedAt: Date.now(),
+              });
+            } finally {
+              URL.revokeObjectURL(objectUrl);
+            }
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(objectUrl);
+            reject(new Error("Failed to read selected photo"));
+          };
+          img.src = objectUrl;
+        });
+
+      try {
+        const uploadedShots = await Promise.all(
+          selected.map((file, idx) => loadAsCaptured(file, idx)),
+        );
+
+        if (retakeTargetIndex !== null && uploadedShots[0]) {
+          setPhotos((prev) =>
+            prev.map((item, idx) =>
+              idx === retakeTargetIndex ? uploadedShots[0] : item,
+            ),
+          );
+          toast({
+            title: `Pose #${retakeTargetIndex + 1} updated`,
+            tone: "success",
+          });
+          setRetakeTargetIndex(null);
+          setStageView("preview");
+          setMobilePane("customize");
+          return;
+        }
+
+        setPhotos((prev) => {
+          const base = prev.length >= currentLayoutMeta.slots ? [] : prev;
+          return [...base, ...uploadedShots].slice(0, currentLayoutMeta.slots);
+        });
+        setStageView("preview");
+        setMobilePane("customize");
+        toast({
+          title:
+            uploadedShots.length === 1
+              ? "Photo added to strip"
+              : `${uploadedShots.length} photos loaded into booth`,
+          description: "Customize layout, filters, and stickers, then export!",
+          tone: "success",
+        });
+      } catch {
+        toast({
+          title: "Could not load photo",
+          description: "Please try another PNG, JPG, or WebP image.",
+          tone: "error",
+        });
+      }
+    },
+    [currentLayoutMeta.slots, retakeTargetIndex, toast],
+  );
+
   const handleMovePhoto = (index: number, direction: -1 | 1) => {
     const target = index + direction;
     if (target < 0 || target >= photos.length) return;
@@ -1335,6 +1442,7 @@ export function StudioWorkspace({ focusedSession = false }: { focusedSession?: b
               retakeTargetIndex={retakeTargetIndex}
               onTriggerCapture={() => void handleStartCaptureSequence()}
               onCancelSequence={handleCancelSequence}
+              onUploadPhotos={(files) => void handleUploadGalleryPhotos(files)}
             />
           ) : (
             <div className="space-y-3">

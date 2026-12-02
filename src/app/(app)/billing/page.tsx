@@ -9,10 +9,13 @@ import {
   Check,
   Copy,
   CreditCard,
+  Download,
+  QrCode,
   ShieldCheck,
   Smartphone,
   Sparkles,
   Upload,
+  X,
 } from "lucide-react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
@@ -60,9 +63,11 @@ export default function BillingPage() {
     Id<"_storage"> | undefined
   >();
   const [uploadingReceipt, setUploadingReceipt] = useState(false);
+  const [qrZoomOpen, setQrZoomOpen] = useState(false);
 
   const gcashNumber = siteSettings?.gcashNumber ?? "09617415050";
   const gcashAccountName = siteSettings?.gcashAccountName ?? "SNAPZY";
+  const gcashQrUrl = siteSettings?.gcashQrUrl ?? null;
 
   const {
     register,
@@ -323,12 +328,62 @@ export default function BillingPage() {
                 </div>
 
                 <ol className="space-y-2 text-xs text-[#85817D]">
-                  <li>1. Open GCash &rarr; Send Money &rarr; Express Send.</li>
                   <li>
-                    2. Enter <strong className="text-[#222222]">{gcashNumber}</strong>.
+                    1. Open GCash &rarr;{" "}
+                    {gcashQrUrl ? "Scan QR or Express Send" : "Send Money \u2192 Express Send"}.
+                  </li>
+                  <li>
+                    2. Enter <strong className="text-[#222222]">{gcashNumber}</strong>{" "}
+                    (Amount: <strong className="text-[#222222]">₱299</strong>).
                   </li>
                   <li>3. Save your Reference No. and submit the form here.</li>
                 </ol>
+
+                {gcashQrUrl ? (
+                  <div className="rounded-2xl border border-[#E5E0D8] bg-[#FAF8F5] p-4 text-center">
+                    <button
+                      type="button"
+                      onClick={() => setQrZoomOpen(true)}
+                      className="mx-auto block cursor-pointer overflow-hidden rounded-2xl border border-[#E5E0D8] bg-white p-2 shadow-xs transition hover:scale-[1.02]"
+                      title="Click to enlarge GCash QR"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={gcashQrUrl}
+                        alt="SNAPZY GCash QR Code"
+                        className="mx-auto h-44 w-44 object-contain"
+                      />
+                    </button>
+                    <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setQrZoomOpen(true)}
+                      >
+                        <QrCode className="h-3.5 w-3.5" />
+                        Enlarge QR
+                      </Button>
+                      <a
+                        href={gcashQrUrl}
+                        download="snapzy-gcash-qr.jpg"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#D8D2C9] bg-white px-3 text-xs font-semibold text-[#222222] hover:bg-[#F1EEEA]"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        Save QR
+                      </a>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-3 rounded-2xl border border-dashed border-[#D8D2C9] bg-[#FAF8F5] p-3.5 text-xs text-[#85817D]">
+                    <QrCode className="h-6 w-6 shrink-0 text-[#85817D]" />
+                    <span>
+                      Pay easily via Express Send to{" "}
+                      <strong className="text-[#222222]">{gcashNumber}</strong>{" "}
+                      ({gcashAccountName}).
+                    </span>
+                  </div>
+                )}
               </div>
 
               <form
@@ -536,6 +591,38 @@ export default function BillingPage() {
                 </Card>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {qrZoomOpen && gcashQrUrl && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+          onClick={() => setQrZoomOpen(false)}
+        >
+          <div
+            className="relative max-w-sm rounded-3xl bg-white p-5 text-center shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setQrZoomOpen(false)}
+              className="absolute right-3 top-3 cursor-pointer rounded-full bg-[#F1EEEA] p-1.5 text-[#222222]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <p className="text-xs font-bold uppercase tracking-wider text-[#85817D]">
+              Scan to Pay via GCash
+            </p>
+            <p className="mt-0.5 text-sm font-bold text-[#222222]">
+              {gcashAccountName} • {gcashNumber}
+            </p>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={gcashQrUrl}
+              alt="SNAPZY GCash QR Code"
+              className="mx-auto mt-3 max-h-[65vh] w-full rounded-2xl object-contain"
+            />
           </div>
         </div>
       )}

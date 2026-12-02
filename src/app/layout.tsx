@@ -27,12 +27,36 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ??
+      process.env.SITE_URL ??
+      "http://localhost:3000",
+  ),
+  applicationName: "SNAPZY",
   title: {
     default: "SNAPZY — Online Photo Booth Platform",
     template: "%s | SNAPZY",
   },
   description:
     "Snap it. Style it. Save it. Create unforgettable photo strips and collages right from your browser camera.",
+  openGraph: {
+    type: "website",
+    siteName: "SNAPZY",
+    title: "SNAPZY — Online Photo Booth Platform",
+    description:
+      "Snap it. Style it. Save it. Create photo strips, studio filters, and collages right from your browser.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SNAPZY — Online Photo Booth Platform",
+    description:
+      "Snap it. Style it. Save it. Create unforgettable photo strips right from your browser camera.",
+  },
+  appleWebApp: {
+    capable: true,
+    title: "SNAPZY",
+    statusBarStyle: "default",
+  },
 };
 
 export const viewport: Viewport = {
